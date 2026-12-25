@@ -71,7 +71,7 @@ function draw(){
   $('week').innerHTML=later.map(function(e){var d=new Date(e.start);return row((d.getMonth()+1)+'/'+d.getDate()+' '+DAYS.charAt(d.getDay()),e);}).join('')||'<div class="ev">예정된 일정이 없어요</div>';
   var msg=[];
   if(weather){
-    if(weather.min<=5||weather.now<=8)msg.push('밖은 추워! 외투 입자');
+    if(weather.min<=5||weather.now<=8)msg.push('예린아 밖은 추워! 외투 입자');
     else if(weather.max>=30)msg.push('더워! 물 자주 마시자');
     if(weather.rain>=50)msg.push('우산 챙기자!');
   }
