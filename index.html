@@ -46,6 +46,7 @@ h2{font-size:1.15rem;margin:.9rem 0 0;padding-bottom:.3rem;border-bottom:2px sol
   <div class="box"><h3><span class="add" data-k="frozen">+ 추가</span>🧊 냉동</h3><div id="frozen"></div></div>
 </div>
 <div class="row" style="margin-top:.9rem"><div id="mouse">🐭</div><div id="say" class="grow">안녕!</div></div>
+<div id="market" style="border-top:2px solid #222;margin-top:.8rem;padding-top:.5rem;font-size:1.05rem;text-align:center">시세 불러오는 중</div>
 <div id="foot"></div>
 <script>
 /* iOS 12 Safari용: 최신 문법을 쓰지 않음 */
@@ -57,7 +58,7 @@ function hm(d){return two(d.getHours())+':'+two(d.getMinutes());}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function save(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function fit(){document.documentElement.style.fontSize=Math.min(window.innerWidth/33,window.innerHeight/48)+'px';}
+function fit(){document.documentElement.style.fontSize=Math.min(window.innerWidth/33,window.innerHeight/52)+'px';}
 
 function row(label,e,hi){return '<div class="row ev'+(hi?' next':'')+'"><b>'+label+'</b><span class="grow">'+esc(e.title)+'</span></div>';}
 
@@ -129,6 +130,12 @@ document.addEventListener('click',function(ev){
     if(v)food('add',k,v);
   }else if(window.confirm(v+' 지울까요?'))food('del',k,v);
 });
+/* 환율·주가 */
+window.onMarket=function(d){
+  function num(x,f){return typeof x==='number'?x.toLocaleString('ko-KR',{maximumFractionDigits:f}):'-';}
+  var p=d.pct, c=typeof p==='number'?' ('+(p>0?'▲':p<0?'▼':'')+Math.abs(p).toFixed(2)+'%)':'';
+  $('market').innerHTML='💵 1달러 <b>'+num(d.usd,1)+'원</b> · 💴 100엔 <b>'+num(d.jpy,1)+'원</b><br>📈 한미반도체 <b>'+num(d.stock,0)+'원</b>'+c;
+};
 /* iOS에서 누르기가 인식되도록 */
 document.body.style.cursor='pointer';
 drawFood('cold');drawFood('frozen');
@@ -145,14 +152,14 @@ function getCal(){
 
 $('foot').onclick=function(){
   var u=window.prompt('Apps Script 웹 앱 주소(/exec로 끝남)를 붙여넣으세요',load('calUrl')||'');
-  if(u!==null){save('calUrl',u.replace(/\s/g,''));events=[];calTime='';draw();getCal();food('list');}
+  if(u!==null){save('calUrl',u.replace(/\s/g,''));events=[];calTime='';draw();getCal();food('list');food('market');}
 };
 try{events=JSON.parse(load('events'))||[];}catch(e){}
 window.onresize=fit;
-fit();draw();getWeather();getCal();food('list');
+fit();draw();getWeather();getCal();food('list');food('market');
 setInterval(function(){food('list');},60000);
 setInterval(draw,5000);
-setInterval(function(){getWeather();getCal();},600000);
+setInterval(function(){getWeather();getCal();food('market');},600000);
 </script>
 </body>
 </html>
