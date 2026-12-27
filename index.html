@@ -25,6 +25,11 @@ h2{font-size:1.15rem;margin:.9rem 0 0;padding-bottom:.3rem;border-bottom:2px sol
 #mouse{font-size:4rem;margin-right:.6rem}
 #say{border:2px solid #222;border-radius:.8rem;padding:.6rem 1rem;font-size:1.15rem;font-weight:600;line-height:1.5}
 #foot{text-align:right;font-size:.65rem;margin-top:.4rem;padding:.3rem}
+.box{-webkit-flex:1;flex:1;min-width:0;border:2px solid #222;border-radius:.6rem;padding:.4rem .5rem;min-height:5.6rem}
+.box+.box{margin-left:.6rem}
+.box h3{margin:0 0 .2rem;font-size:1.05rem}
+.add{float:right;border:1px solid #222;border-radius:.4rem;padding:0 .6rem}
+.item{display:inline-block;background:#d3d3ce;border-radius:.4rem;padding:.2rem .55rem;margin:.2rem .25rem 0 0;font-size:1rem}
 </style>
 </head>
 <body>
@@ -36,11 +41,15 @@ h2{font-size:1.15rem;margin:.9rem 0 0;padding-bottom:.3rem;border-bottom:2px sol
 </div>
 <h2>⚡️ 오늘의 일정</h2><div id="today"></div>
 <h2>🗓 이번 주 일정</h2><div id="week"></div>
+<div style="display:-webkit-flex;display:flex;margin-top:.9rem">
+  <div class="box"><h3><span class="add" data-k="cold">+ 추가</span>🥬 냉장</h3><div id="cold"></div></div>
+  <div class="box"><h3><span class="add" data-k="frozen">+ 추가</span>🧊 냉동</h3><div id="frozen"></div></div>
+</div>
 <div class="row" style="margin-top:.9rem"><div id="mouse">🐭</div><div id="say" class="grow">안녕!</div></div>
 <div id="foot"></div>
 <script>
 /* iOS 12 Safari용: 최신 문법을 쓰지 않음 */
-var LAT=37.5665, LON=126.9780; /* 용인. 다른 지역이면 여기를 바꾸세요 */
+var LAT=37.2411, LON=127.1776; /* 용인. 다른 지역이면 여기를 바꾸세요 */
 var DAYS='일월화수목금토', events=[], weather=null, calTime='';
 function $(id){return document.getElementById(id);}
 function two(n){return (n<10?'0':'')+n;}
@@ -48,7 +57,7 @@ function hm(d){return two(d.getHours())+':'+two(d.getMinutes());}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function save(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function fit(){document.documentElement.style.fontSize=Math.min(window.innerWidth/33,window.innerHeight/45)+'px';}
+function fit(){document.documentElement.style.fontSize=Math.min(window.innerWidth/33,window.innerHeight/48)+'px';}
 
 function row(label,e,hi){return '<div class="row ev'+(hi?' next':'')+'"><b>'+label+'</b><span class="grow">'+esc(e.title)+'</span></div>';}
 
@@ -58,9 +67,9 @@ function draw(){
   $('date').textContent=(n.getMonth()+1)+'월 '+n.getDate()+'일 '+DAYS.charAt(n.getDay())+'요일';
   $('clock').textContent=hm(n);
   var today=events.filter(function(e){return e.start<end&&e.end>start;});
-  var later=events.filter(function(e){return e.start>=end;}).slice(0,5);
+  var later=events.filter(function(e){return e.start>=end;}).slice(0,3);
   var left=today.filter(function(e){return e.allDay||e.end>n.getTime();});
-  var shown=left.slice(0,5), next=null, html='', i;
+  var shown=left.slice(0,4), next=null, html='', i;
   for(i=0;i<shown.length;i++){
     var e=shown[i], hi=!e.allDay&&!next;
     if(hi)next=e;
@@ -97,6 +106,33 @@ function getWeather(){
   x.send();
 }
 
+/* 냉장고: 구글 시트와 연동 (localStorage는 마지막 내용 보관용) */
+function getFood(k){try{return JSON.parse(load(k))||[];}catch(e){return [];}}
+function drawFood(k){
+  $(k).innerHTML=getFood(k).map(function(t){return '<span class="item" data-k="'+k+'" data-v="'+esc(t).replace(/"/g,'&quot;')+'">'+esc(t)+'</span>';}).join('')||'비어 있어요';
+}
+window.onFood=function(d){save('cold',JSON.stringify(d.cold));save('frozen',JSON.stringify(d.frozen));drawFood('cold');drawFood('frozen');};
+function food(action,k,v){
+  var url=load('calUrl'); if(!url)return;
+  var s=document.createElement('script');
+  s.src=url+'?action='+action+'&k='+(k||'')+'&v='+encodeURIComponent(v||'')+'&t='+Date.now();
+  s.onload=function(){document.body.removeChild(s);};
+  s.onerror=function(){document.body.removeChild(s);if(action!=='list')window.alert('저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.');};
+  document.body.appendChild(s);
+}
+document.addEventListener('click',function(ev){
+  var t=ev.target, k=t.getAttribute('data-k'); if(!k)return;
+  if(!load('calUrl')){window.alert('먼저 맨 아래에서 캘린더를 연결해 주세요.');return;}
+  var v=t.getAttribute('data-v');
+  if(v===null){
+    v=window.prompt('넣을 음식 (여러 개는 쉼표로 구분)','');
+    if(v)food('add',k,v);
+  }else if(window.confirm(v+' 지울까요?'))food('del',k,v);
+});
+/* iOS에서 누르기가 인식되도록 */
+document.body.style.cursor='pointer';
+drawFood('cold');drawFood('frozen');
+
 /* Apps Script에서 일정 받기 (JSONP) */
 window.onCal=function(list){events=list;calTime=hm(new Date());save('events',JSON.stringify(list));draw();};
 function getCal(){
@@ -109,11 +145,12 @@ function getCal(){
 
 $('foot').onclick=function(){
   var u=window.prompt('Apps Script 웹 앱 주소(/exec로 끝남)를 붙여넣으세요',load('calUrl')||'');
-  if(u!==null){save('calUrl',u.replace(/\s/g,''));events=[];calTime='';draw();getCal();}
+  if(u!==null){save('calUrl',u.replace(/\s/g,''));events=[];calTime='';draw();getCal();food('list');}
 };
 try{events=JSON.parse(load('events'))||[];}catch(e){}
 window.onresize=fit;
-fit();draw();getWeather();getCal();
+fit();draw();getWeather();getCal();food('list');
+setInterval(function(){food('list');},60000);
 setInterval(draw,5000);
 setInterval(function(){getWeather();getCal();},600000);
 </script>
